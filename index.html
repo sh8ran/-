@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دار الأرقم</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e4ece9;--paper:#fff;--ink:#14302f;--soft:#52706d;--accent:#1f6f66;--on:#fff;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1f24;--paper:#183038;--ink:#eaf2ee;--soft:#9bb8b3;--accent:#8fd0bd;--on:#0f1f24;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 Tajawal,sans-serif}
+main{max-width:34rem;margin:auto;padding:1.5rem 1rem}
+h1{font:2rem Amiri,serif;margin:0 0 1rem}
+.paper{background:var(--paper);border-radius:4px 40px 4px 4px;padding:2rem 1.4rem}
+#msg{font:1.55rem/2.1 Amiri,serif;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.reply{border-inline-start:3px solid var(--accent);padding-inline-start:.8rem;margin:1rem 0 0;color:var(--soft);white-space:pre-wrap;overflow-wrap:anywhere}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:1rem}
+button{font:700 1rem Tajawal,sans-serif;padding:.6rem 1.1rem;border-radius:99px;border:1px solid var(--accent);background:transparent;color:var(--accent);cursor:pointer}
+button.main{background:var(--accent);color:var(--on)}
+button:disabled{opacity:.5}
+form{margin-top:1rem}
+textarea{width:100%;min-height:7rem;padding:.8rem;font:inherit;background:var(--paper);color:var(--ink);border:1px solid var(--soft);border-radius:8px}
+small{color:var(--soft);display:block}
+.hadith{border-top:1px solid var(--soft);margin:1.5rem 0;padding-top:.5rem;text-align:center}
+#hd{font:1.3rem/2 Amiri,serif;margin:.5rem 0 0}
+</style>
+</head>
+<body>
+<main>
+<h1>دار الأرقم</h1>
+<div class="paper"><p id="msg">لحظة…</p><div id="replies"></div></div>
+<div class="row">
+<button class="main" id="bReply" disabled>رد عليه</button>
+<button id="bNext">رسالة ثانية</button>
+<button id="bNew">اكتب لغيرك</button>
+</div>
+<form id="f" hidden>
+<label for="t" id="lab"></label>
+<textarea id="t" maxlength="600" required></textarea>
+<small>لا تكتب أسماء أو تفاصيل تكشفك أو تكشف غيرك.</small>
+<small>إذا ضاقت بك لدرجة تفكر تأذي نفسك، لا تنتظر: اتصل 937 أو الإسعاف 997.</small>
+<div class="row"><button class="main" id="send">أرسل</button></div>
+</form>
+<p id="note" role="status"></p>
+<div class="hadith"><p id="hd"></p><small id="src"></small></div>
+</main>
+<script>
+const URL_='https://pmcatzlbvuiyirdlvivh.supabase.co/rest/v1/messages';
+const KEY='sb_publishable__RI6M5MLqYgKTnhtiEM6Kw_Vrpta-8F';
+const hadith=[['أحب الأعمال إلى الله أدومها وإن قل','متفق عليه'],['الكلمة الطيبة صدقة','متفق عليه'],['إنما الأعمال بالنيات','متفق عليه'],['الدين النصيحة','رواه مسلم'],['من دل على خير فله مثل أجر فاعله','رواه مسلم']];
+const $=id=>document.getElementById(id);
+let all=[],list=[],i=0,h=0,mode='new';
+function show(){
+const m=list[i];
+$('msg').textContent=m?m.body:'ما فيه رسائل بعد، كن أول من يكتب.';
+$('bReply').disabled=!m;
+$('replies').replaceChildren(...all.filter(x=>m&&x.parent_id===m.id).map(x=>{const p=document.createElement('p');p.className='reply';p.textContent=x.body;return p}));
+$('hd').textContent='قال رسول الله ﷺ: «'+hadith[h][0]+'»';$('src').textContent=hadith[h][1];
+$('f').hidden=true;$('note').textContent='';
+}
+async function load(){
+try{
+const r=await fetch(URL_+'?select=id,parent_id,body&approved=is.true&order=id.desc&limit=1000',{headers:{apikey:KEY}});
+if(!r.ok)throw 0;
+all=await r.json();list=all.filter(x=>x.parent_id===null);
+i=Math.floor(Math.random()*list.length)||0;show();
+}catch(e){show();$('msg').textContent='ما قدرنا نجيب الرسائل، حدّث الصفحة.'}
+}
+function openForm(m){mode=m;$('f').hidden=false;$('note').textContent='';$('lab').textContent=m==='reply'?'ردك على الرسالة':'رسالتك';$('t').value='';$('t').focus()}
+$('bReply').onclick=()=>openForm('reply');
+$('bNew').onclick=()=>openForm('new');
+$('bNext').onclick=()=>{if(list.length)i=(i+1)%list.length;h=(h+1)%hadith.length;show()};
+$('f').onsubmit=async e=>{
+e.preventDefault();const body=$('t').value.trim();if(!body)return;
+$('send').disabled=true;
+try{
+const r=await fetch(URL_,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({body,parent_id:mode==='reply'?list[i].id:null})});
+if(!r.ok)throw 0;
+$('f').hidden=true;$('note').textContent='وصلت، وبتظهر بعد المراجعة.';
+}catch(e){$('note').textContent='ما انرسلت، جرّب مرة ثانية.'}
+$('send').disabled=false;
+};
+load();
+</script>
+</body>
+</html>
