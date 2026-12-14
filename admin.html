@@ -1,0 +1,13 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>المراجعة</title>
+<style>body{font:17px/1.8 sans-serif;max-width:34rem;margin:auto;padding:1rem}input,button{font:inherit;padding:.5rem;margin:.2rem}article{border:1px solid #888;border-radius:8px;padding:.8rem;margin:.8rem 0;white-space:pre-wrap;overflow-wrap:anywhere}</style>
+<h1>المراجعة</h1><form id="f"><input id="e" type="email" placeholder="الإيميل" required><input id="p" type="password" placeholder="كلمة السر" required><button>دخول</button></form><p id="n"></p><div id="l"></div>
+<script>
+const U='https://pmcatzlbvuiyirdlvivh.supabase.co',K="sb_publishable__RI6M5MLqYgKTnhtiEM6Kw_Vrpta-8F";let T;
+const $=i=>document.getElementById(i);
+async function api(path,method='GET',body){const r=await fetch(U+path,{method,headers:{apikey:K,'Content-Type':'application/json',...(T&&{Authorization:'Bearer '+T})},body:body&&JSON.stringify(body)});if(!r.ok)throw $('n').textContent='صار خطأ، حدّث وسجّل دخولك';return r.status===204?null:r.json()}
+async function load(){const d=await api('/rest/v1/messages?select=id,body,reported&or=(and(approved.is.false,read_at.is.null),reported.is.true)&order=id&limit=100');
+$('n').textContent='بانتظارك: '+d.length;
+$('l').replaceChildren(...d.map(m=>{const a=document.createElement('article');a.textContent=(m.reported?'⚠️ مبلّغ عنها\n':'')+m.body+'\n';
+for(const [name,method,body] of [['موافقة','PATCH',{approved:true,reported:false}],['حذف','DELETE']]){const b=document.createElement('button');b.textContent=name;b.onclick=async()=>{await api('/rest/v1/messages?id=eq.'+m.id,method,body);load()};a.append(b)}return a}))}
+$('f').onsubmit=async e=>{e.preventDefault();T=null;T=(await api('/auth/v1/token?grant_type=password','POST',{email:$('e').value,password:$('p').value})).access_token;$('f').hidden=true;load()};
+</script></html>
